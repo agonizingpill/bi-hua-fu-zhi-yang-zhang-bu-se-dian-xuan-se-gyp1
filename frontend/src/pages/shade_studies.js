@@ -90,12 +90,12 @@
           "initial": 58
         }
       ],
-      "help": "量化不确定性，候选在干样配比范围内搜索。",
+      "help": "同色样册、同底色亮度、同一套已验真干样共用一份拟合，同时提交只排一次队；每个补点生成自己的原单。",
       "roles": [
         "operator",
         "reviewer"
       ],
-      "success": "已写入"
+      "success": "已提交"
     },
     {
       "name": "confirm_color",
@@ -104,9 +104,9 @@
       "fields": [
         {
           "name": "code",
-          "label": "签认簿号",
+          "label": "补点原单号",
           "kind": "text",
-          "initial": "COLOR-QA"
+          "initial": ""
         },
         {
           "name": "token",
@@ -115,7 +115,7 @@
           "initial": ""
         }
       ],
-      "help": "固化当次训练区间、点位坐标和样张边界修订号。",
+      "help": "凭该补点自己的原单（坐标 + 边界版次）固化区间；已撤销原单不可签认。",
       "roles": [
         "reviewer"
       ],

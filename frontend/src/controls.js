@@ -36,13 +36,20 @@ export function actionForm(action, refresh) {
     notice.className = 'status';
     try {
       const data = await request(action.path, parse(form, action.fields));
-      if (data.token && data.status === 'queued') {
+      if (data.order && data.token) {
         evidence.save(data.token);
-        const result = await awaitCompute(data.token, current => {
-          notice.textContent = COMPUTE_STATES[current.status] || current.status;
-        });
-        if (result.status === 'rejected') throw new Error(result.detail);
-        notice.textContent = '任务 ' + data.token + ' · ' + display(result.result);
+        let progress;
+        if (data.status === 'queued') {
+          const live = await awaitCompute(data.token, current => {
+            notice.textContent = (data.shared ? '共用拟合 · ' : '') + (COMPUTE_STATES[current.status] || current.status);
+          });
+          if (live.status === 'rejected') throw new Error(live.detail);
+        }
+        progress = await request('/fit_orders/' + data.order);
+        const shared = data.shared ? '共用拟合 · ' : '';
+        notice.textContent = '原单 ' + data.order + ' · ' + shared
+          + (COMPUTE_STATES[progress.fit_status] || progress.fit_status)
+          + (progress.result ? ' · ' + display(progress.result) : '');
       } else {
         notice.textContent = action.success + ' · ' + display(data.code ?? data.status);
       }

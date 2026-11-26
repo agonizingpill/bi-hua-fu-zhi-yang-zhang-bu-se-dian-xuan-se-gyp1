@@ -1,16 +1,19 @@
-from contextlib import asynccontextmanager
+import json
 import logging
+from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
 
 from core import auth
 from core.db import metadata, transaction
 from core.config import SEED_DEMO
 from core.middleware import install
-from core.queueing import broker, view
+from core.queueing import broker
 from domain.routes import routers
+from domain.fit_pipeline_service import can_access_token
 from scripts.seed_demo import seed
+
 
 @asynccontextmanager
 async def lifespan(app):
@@ -29,12 +32,22 @@ app.include_router(auth.router)
 for router in routers:
     app.include_router(router)
 
+
 @app.get('/health')
 def health():
     with transaction() as conn:
         conn.execute(text('SELECT 1'))
     return {'ok': bool(broker.ping())}
 
+
 @app.get('/compute/{token}')
 def compute(token: str, user=Depends(auth.actor)):
-    return view(user, token)
+    with transaction() as conn:
+        allowed = can_access_token(conn, user, token)
+    if not allowed:
+        raise HTTPException(403, detail='仅提交人和复核员可查看计算')
+    raw = broker.get(f'compute:{token}')
+    if raw is None:
+        raise HTTPException(404, detail='计算任务不存在或已过期')
+    record = json.loads(raw)
+    return {k: v for k, v in record.items() if k != 'owner'}
